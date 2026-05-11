@@ -32,41 +32,6 @@ public class MessageRepository {
         return msg;
     };
 
-    public void createTableIfNotExists() {
-        String sql = "CREATE TABLE IF NOT EXISTS messages (" +
-                     "id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
-                     "room VARCHAR(255) NOT NULL, " +
-                     "sender VARCHAR(255) NOT NULL, " +
-                     "content TEXT NOT NULL, " +
-                     "status INT DEFAULT 0, " +
-                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
-                     ")";
-        jdbcTemplate.execute(sql);
-        
-        jdbcTemplate.execute("DROP PROCEDURE IF EXISTS sp_save_message");
-        jdbcTemplate.execute("CREATE PROCEDURE sp_save_message(" +
-                             "IN p_room VARCHAR(255), " +
-                             "IN p_sender VARCHAR(255), " +
-                             "IN p_content TEXT) " +
-                             "BEGIN " +
-                             "INSERT INTO messages (room, sender, content, status) VALUES (p_room, p_sender, p_content, 0); " +
-                             "SELECT LAST_INSERT_ID(); " +
-                             "END");
-
-        jdbcTemplate.execute("DROP PROCEDURE IF EXISTS sp_update_message_status");
-        jdbcTemplate.execute("CREATE PROCEDURE sp_update_message_status(" +
-                             "IN p_id BIGINT, IN p_status INT) " +
-                             "BEGIN " +
-                             "UPDATE messages SET status = p_status WHERE id = p_id AND status < p_status; " +
-                             "END");
-
-        jdbcTemplate.execute("DROP PROCEDURE IF EXISTS sp_get_messages_by_room");
-        jdbcTemplate.execute("CREATE PROCEDURE sp_get_messages_by_room(IN p_room VARCHAR(255)) " +
-                             "BEGIN " +
-                             "SELECT * FROM messages WHERE room = p_room ORDER BY created_at ASC; " +
-                             "END");
-    }
-
     public Long save(Message msg) {
         try {
             // Encrypt content for data-at-rest requirement

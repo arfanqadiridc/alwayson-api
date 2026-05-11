@@ -23,27 +23,41 @@ public class DatabaseConfig {
     @Bean
     @org.springframework.context.annotation.Primary
     public DataSource dataSource() {
-        System.out.println("Intercepting Database Boot! Decrypting secure YAML credentials...");
+        System.out.println("[DB] Initializing Robust Connection Pool (HikariCP)...");
         
         // Physically decrypt the AES encoded connection password
         String plainPassword = CryptoUtils.decrypt(encryptedPassword);
         
-        System.out.println("plainPassword: " + plainPassword);
-
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl(url);
         config.setUsername(username);
         config.setPassword(plainPassword);
         
-        // CRITICAL: Set the driver class name
+        // Robust Driver configuration
         config.setDriverClassName("com.mysql.cj.jdbc.Driver");
         
-        // Basic optimal pool settings mapped manually instead of auto-config
+        // Performance & Robustness Optimizations
         config.setMaximumPoolSize(20);
         config.setMinimumIdle(5);
-        config.setConnectionTimeout(30000);
-        config.setIdleTimeout(600000);
-        config.setMaxLifetime(1800000);
+        config.setConnectionTimeout(30000); // 30 seconds
+        config.setIdleTimeout(600000);     // 10 minutes
+        config.setMaxLifetime(1800000);    // 30 minutes
+        
+        // Connection validation and leak detection
+        config.setConnectionTestQuery("SELECT 1");
+        config.setLeakDetectionThreshold(2000); // 2 seconds
+        
+        // MySQL specific optimizations for Stored Procedures and caching
+        config.addDataSourceProperty("cachePrepStmts", "true");
+        config.addDataSourceProperty("prepStmtCacheSize", "250");
+        config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
+        config.addDataSourceProperty("useServerPrepStmts", "true");
+        config.addDataSourceProperty("useLocalSessionState", "true");
+        config.addDataSourceProperty("rewriteBatchedStatements", "true");
+        config.addDataSourceProperty("cacheResultSetMetadata", "true");
+        config.addDataSourceProperty("cacheServerConfiguration", "true");
+        config.addDataSourceProperty("elideSetAutoCommits", "true");
+        config.addDataSourceProperty("maintainTimeStats", "false");
 
         return new HikariDataSource(config);
     }

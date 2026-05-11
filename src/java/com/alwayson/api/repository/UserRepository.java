@@ -1,6 +1,8 @@
 package com.alwayson.api.repository;
 
 import com.alwayson.api.model.User;
+import com.alwayson.api.dto.UserSummaryDTO;
+import com.alwayson.api.dto.UserDetailDTO;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -49,65 +51,39 @@ public class UserRepository {
         jdbcTemplate.update(sql, username, publicKey, encryptedPrivateKey);
     }
     
-    /**
-     * Helper to create table if not exists - Useful for initializing our raw JDBC database.
-     */
-    public void createTableIfNotExists() {
-        // 1. Create table with all columns if it doesn't exist at all
-        String sql = "CREATE TABLE IF NOT EXISTS users (" +
-                     "id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
-                     "username VARCHAR(255) UNIQUE NOT NULL, " +
-                     "password VARCHAR(255) NOT NULL, " +
-                     "role VARCHAR(50) NOT NULL, " +
-                     "public_key TEXT, " +
-                     "encrypted_private_key TEXT" +
-                     ")";
-        jdbcTemplate.execute(sql);
-
-        // 2. For existing tables, safely try to add the new columns (MySQL 5.x/8.x compatible)
-        try {
-            jdbcTemplate.execute("ALTER TABLE users ADD COLUMN public_key TEXT");
-        } catch (Exception e) {
-            // Column likely already exists, ignore
-        }
-        try {
-            jdbcTemplate.execute("ALTER TABLE users ADD COLUMN encrypted_private_key TEXT");
-        } catch (Exception e) {
-            // Column likely already exists, ignore
-        }
-
-        jdbcTemplate.execute("DROP PROCEDURE IF EXISTS sp_get_user_by_username");
-        jdbcTemplate.execute("CREATE PROCEDURE sp_get_user_by_username(IN p_username VARCHAR(255)) " +
-                             "BEGIN " +
-                             "SELECT * FROM users WHERE username = p_username; " +
-                             "END");
-
-        jdbcTemplate.execute("DROP PROCEDURE IF EXISTS sp_create_user");
-        jdbcTemplate.execute("CREATE PROCEDURE sp_create_user(" +
-                             "IN p_username VARCHAR(255), " +
-                             "IN p_password VARCHAR(255), " +
-                             "IN p_role VARCHAR(50)) " +
-                             "BEGIN " +
-                             "INSERT INTO users (username, password, role) VALUES (p_username, p_password, p_role); " +
-                             "END");
-
-        jdbcTemplate.execute("DROP PROCEDURE IF EXISTS sp_update_user_keys");
-        jdbcTemplate.execute("CREATE PROCEDURE sp_update_user_keys(" +
-                             "IN p_username VARCHAR(255), " +
-                             "IN p_public_key TEXT, " +
-                             "IN p_encrypted_private_key TEXT) " +
-                             "BEGIN " +
-                             "UPDATE users SET public_key = p_public_key, encrypted_private_key = p_encrypted_private_key WHERE username = p_username; " +
-                             "END");
-
-        jdbcTemplate.execute("DROP PROCEDURE IF EXISTS sp_get_all_usernames");
-        jdbcTemplate.execute("CREATE PROCEDURE sp_get_all_usernames() " +
-                             "BEGIN " +
-                             "SELECT username FROM users ORDER BY username ASC; " +
-                             "END");
-    }
-
     public List<String> findAllUsernames() {
         return jdbcTemplate.queryForList("CALL sp_get_all_usernames()", String.class);
+    }
+
+    /**
+     * PROJECTION: Returns only lightweight summary data for all users.
+     * @return List of UserSummaryDTO objects
+     */
+    public List<UserSummaryDTO> findAllSummaries() {
+        return jdbcTemplate.query("CALL sp_get_user_summaries()", (rs, rowNum) -> 
+            new UserSummaryDTO(
+                rs.getLong("id"),
+                rs.getString("username"),
+                rs.getString("role")
+            )
+        );
+    }
+
+    /**
+     * PROJECTION: Returns detailed data for a specific user, excluding credentials.
+     * @param id The unique identifier of the user
+     * @return Optional containing UserDetailDTO if found, empty otherwise
+     */
+    public Optional<UserDetailDTO> findDetailById(Long id) {
+        List<UserDetailDTO> results = jdbcTemplate.query("CALL sp_get_user_details(?)", (rs, rowNum) -> 
+            new UserDetailDTO(
+                rs.getLong("id"),
+                rs.getString("username"),
+                rs.getString("role"),
+                rs.getString("public_key")
+            ), 
+            id
+        );
+        return results.stream().findFirst();
     }
 }

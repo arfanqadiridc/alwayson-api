@@ -55,6 +55,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(authz -> authz
                 // Open points
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/users/register").permitAll()
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers("/", "/index.html", "/socket.io.js", "/error").permitAll()
                 
