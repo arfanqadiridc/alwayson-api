@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project-private xmlns="http://www.netbeans.org/ns/project-private/1">
+    <editor-bookmarks xmlns="http://www.netbeans.org/ns/editor-bookmarks/2" lastBookmarkId="0"/>
+    <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
+        <group>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/controller/AuthController.java</file>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/repository/UserRepository.java</file>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/security/UserDetailsServiceImpl.java</file>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/model/User.java</file>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/controller/UserController.java</file>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/dto/UserDetailDTO.java</file>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/config/DatabaseConfig.java</file>
+            <file>file:/D:/Misc/alwayson-api/src/java/com/alwayson/api/service/UserService.java</file>
+        </group>
+    </open-files>
+</project-private>
